@@ -1,0 +1,55 @@
+Problem Statement
+There is a grid with 
+H rows and 
+W columns. The cell at the 
+i-th row from the top and the 
+j-th column from the left is called cell 
+(i,j).
+
+Every cell is colored white or black. The grid is described by 
+H strings 
+S 
+1
+​
+ ,S 
+2
+​
+ ,…,S 
+H
+​
+ , each of length 
+W. If the 
+j-th character of 
+S 
+i
+​
+  is ., cell 
+(i,j) is white; if the 
+j-th character of 
+S 
+i
+​
+  is #, cell 
+(i,j) is black.
+
+You perform the following operation 
+10 
+100
+  times.
+
+Simultaneously apply the following rules to all cells.
+A cell that is white before the operation becomes black if and only if there exists at least one black cell adjacent to it. Here, cells 
+(x,y) and 
+(x 
+′
+ ,y 
+′
+ ) are adjacent if and only if one of them is within the 
+8-neighborhood of the other, that is, 
+max(∣x−x 
+′
+ ∣,∣y−y 
+′
+ ∣)=1.
+A cell that is black before the operation becomes white.
+Find the color of each cell after the operations.

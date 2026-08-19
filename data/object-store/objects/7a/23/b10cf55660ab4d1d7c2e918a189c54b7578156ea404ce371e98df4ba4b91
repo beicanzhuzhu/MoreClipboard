@@ -1,0 +1,3 @@
+root@bcyz:~# /usr/local/bin/hysteria server --config /etc/hysteria/config.yaml check
+2026-05-27T10:31:15-04:00	INFO	server mode
+2026-05-27T10:31:15-04:00	FATAL	failed to load server config	{"error": "invalid config: outbounds.socks5.addr: empty socks5 address"}

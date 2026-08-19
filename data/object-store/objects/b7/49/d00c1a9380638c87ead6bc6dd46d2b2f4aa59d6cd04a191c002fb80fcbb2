@@ -1,0 +1,25 @@
+DFAMatch DFA::matchLongest(const std::string& input, size_t offset) const {
+    DFAMatch best;
+    if (start == InvalidDFAState || start >= states.size()) {
+        return best;
+    }
+
+    size_t current = start;
+    for (size_t i = offset; i < input.size(); ++i) {
+        char ch = input[i];
+        auto edge = states[current].edge.find(ch);
+        if (edge == states[current].edge.end()) {
+            break;
+        }
+
+        current = edge->second;
+        auto& state = states[current];
+        if (state.acceptRule != InvalidRule) {
+            // 最长匹配
+            best.rule = state.acceptRule;
+            best.length = i - offset + 1;
+        }
+    }
+
+    return best;
+}

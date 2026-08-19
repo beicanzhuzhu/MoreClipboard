@@ -1,0 +1,15 @@
+for(int i=-1;i<2;i++)
+		{
+			for(int j=-1;j<2;j++)
+			{
+				if((i!=0 || j!=0) && dp(z.x+i,z.y+j) != -1)
+				{
+					if(d[dp(z.x+i, z.y+j) != 0]) a=true;
+					if(d[dp(z.x+i,z.y+j)] > z.n+1)
+					{
+						d[dp(z.x+i,z.y+j)] = z.n+1;
+						q.push({z.x+i,z.y+j, z.n+1});
+					}
+				}
+			}
+		}

@@ -1,0 +1,4 @@
+if (fstat(fd, &s) == -1) {
+      perror("fstat");
+      return;
+  }

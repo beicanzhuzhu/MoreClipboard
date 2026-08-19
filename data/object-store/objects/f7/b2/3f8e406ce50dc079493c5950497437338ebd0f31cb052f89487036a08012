@@ -1,0 +1,3 @@
+nvim -u NONE -n --cmd 'set rtp^=/home/bcyz/code/lua/cph' \
+    --cmd 'runtime plugin/cph.lua' \
+    --cmd 'lua require("cph").setup()' \

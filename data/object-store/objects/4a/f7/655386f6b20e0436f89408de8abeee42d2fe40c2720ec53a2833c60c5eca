@@ -1,0 +1,1 @@
+/usr/local/bin/hysteria server --config /etc/hysteria/config.yaml

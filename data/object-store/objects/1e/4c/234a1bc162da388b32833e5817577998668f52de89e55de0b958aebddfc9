@@ -1,0 +1,9 @@
+# 1. 下载 wgcf
+wget -O wgcf https://github.com/ViRb3/wgcf/releases/download/v2.2.22/wgcf_2.2.22_linux_amd64
+chmod +x wgcf
+
+# 2. 注册 WARP 账户 (会生成 wgcf-account.toml)
+./wgcf register
+
+# 3. 生成 WireGuard 配置文件 (会生成 wgcf-profile.conf)
+./wgcf generate

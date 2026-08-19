@@ -1,0 +1,15 @@
+outbounds:
+  - name: warp_proxy
+    type: socks5
+    socks5:
+      host: 127.0.0.1
+      port: 40000
+
+# 配置 ACL 规则（分流）
+acl:
+  inline:
+    # 遇到 cloudflare 相关的域名或特定的高风险目标，走 warp 出站
+    - warp_proxy(geosite:cloudflare)
+    - warp_proxy(geosite:openai)
+    # 其余流量默认走 VPS 本地原生网络（direct）
+    - direct(all)

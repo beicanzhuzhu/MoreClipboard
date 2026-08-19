@@ -1,0 +1,29 @@
+std::map<std::set<size_t>, size_t> stateIds;
+    std::vector<std::set<size_t>> pending;
+    addState(rootInfo.firstpos, stateIds, pending);
+    start = 0;
+
+    for (size_t index = 0; index < pending.size(); ++index) {
+        std::set<size_t> currentPositions = pending[index];
+        size_t currentId = stateIds[currentPositions];
+
+        for (char symbol : alphabet_) {
+            std::set<size_t> nextPositions;
+            for (size_t position : currentPositions) {
+                auto& info = positions_[position];
+                if (!info.endMarker && info.symbol == symbol) {
+                    appendSet(nextPositions, followpos_[position]);
+                }
+            }
+            if (nextPositions.empty()) {
+                continue;
+            }
+
+            auto found = stateIds.find(nextPositions);
+            if (found == stateIds.end()) {
+                addState(nextPositions, stateIds, pending);
+                found = stateIds.find(nextPositions);
+            }
+            states[currentId].edge[symbol] = found->second;
+        }
+    }

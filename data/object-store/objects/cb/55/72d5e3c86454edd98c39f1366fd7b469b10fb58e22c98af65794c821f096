@@ -1,0 +1,8 @@
+# 注册 WARP 账户
+warp-cli registration new
+
+# 关键设置：将 WARP 设置为本地 SOCKS5 代理模式（默认监听 127.0.0.1:40000）
+warp-cli mode proxy
+
+# 启动 WARP
+warp-cli connect

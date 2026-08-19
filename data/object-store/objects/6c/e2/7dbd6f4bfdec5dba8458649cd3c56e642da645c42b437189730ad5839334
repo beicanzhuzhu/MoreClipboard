@@ -1,0 +1,19 @@
+void dispacter()
+{
+	printf("Current file: %s", file_name);
+	printf("1.创建新文件\n"
+		   "2.写文件\n"
+		   "3.读文件\n"
+		   "4.修改文件权限\n"
+		   "5.查看当前文件权限\n"
+		   "0.退出");
+
+	char input;
+	while ((input = getchar()) != '0')
+	{
+		switch (input - '0') {
+		case 1:
+
+		}
+	}
+}

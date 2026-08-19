@@ -1,0 +1,27 @@
+Problem Statement
+There are 
+N cells arranged in a row from left to right. Initially, no blocks are placed in any cell.
+
+You are given 
+Q queries, so process them in order. Each query is one of the following two types:
+
+1 x: Place 
+1 block in the 
+x-th cell from the left. Then, if every cell has at least 
+1 block, remove 
+1 block from every cell.
+2 y: Output the number of cells that have at least 
+y blocks.
+Constraints
+1≤N≤3×10 
+5
+ 
+1≤Q≤3×10 
+5
+ 
+1≤x≤N
+1≤y≤3×10 
+5
+ 
+All input values are integers.
+At least one query of the second type exists.

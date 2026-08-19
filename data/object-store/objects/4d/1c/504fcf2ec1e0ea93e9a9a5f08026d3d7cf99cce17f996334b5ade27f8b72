@@ -1,0 +1,8 @@
+bool Parser::isLiteral(char ch) const {
+    return ch != EndOfPattern && ch != '(' && ch != ')' && ch != '|' && ch != '*' && ch != '+' &&
+           ch != '?' && ch != '[' && ch != ']' && ch != '\\';
+}
+
+bool Parser::isPrimaryStart(char ch) const {
+    return ch == '(' || ch == '[' || ch == '\\' || isLiteral(ch);
+}

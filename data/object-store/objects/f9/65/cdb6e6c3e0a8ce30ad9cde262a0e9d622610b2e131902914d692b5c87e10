@@ -1,0 +1,2 @@
+void addState(const std::set<size_t>& positions, std::map<std::set<size_t>, size_t>& stateIds,
+                  std::vector<std::set<size_t>>& pending);

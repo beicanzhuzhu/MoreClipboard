@@ -1,0 +1,25 @@
+{
+    int i;
+    int[10] a;
+    float x;
+    bool ok;
+
+    i = 0;
+    x = 3.14;
+    ok = true;
+
+    while (i < 10) {
+      a[i] = i * 2;
+      i = i + 1;
+    }
+
+    if (ok && i >= 10) {
+      x = x + 1.5;
+    } else {
+      x = 0.0;
+    }
+
+    do {
+      i = i - 1;
+    } while (i > 0);
+  }

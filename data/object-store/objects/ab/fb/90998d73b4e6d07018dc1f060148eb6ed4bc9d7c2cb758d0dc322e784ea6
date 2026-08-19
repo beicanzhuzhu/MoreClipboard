@@ -1,0 +1,73 @@
+// Create by BCYZ.
+// 2026-05-25
+
+#include <algorithm>
+#include <bits/stdc++.h>
+using namespace std;
+using ll = long long;
+
+struct d{
+	char c;
+	int n=0;
+	bool operator<(const d& other)
+	{
+		return n>other.n;
+	}
+	
+};
+
+
+
+
+void solve()
+{
+	d dic[26];
+	string s;cin>>s;
+	for(int i=0;i<s.length();i++)
+	{
+		dic[s[i]-'a'].n++;
+		dic[s[i]-'a'].c = s[i];
+	}
+	sort(dic,dic+26);
+	int sum=0;
+	for(int i=1;i<26;i++)
+	{
+		sum+=dic[i].n;
+	}
+	if(sum<dic[0].n - 1)
+	{
+		cout<<"No"<<endl;
+		return;
+	}
+	cout << "Yes"<<endl;
+    
+    string ans(s.length(), ' ');
+    int n= 0;
+    
+    for(int i = 0; i < 26; i++)
+	{
+        while (dic[i].n > 0) 
+		{
+            ans[n] = dic[i].c;
+            n += 2; 
+            
+            if (n >= s.length()) 
+			{
+                n = 1;
+            }
+            dic[i].n--;
+        }
+    }
+    
+    cout << ans << endl;
+
+}
+int main()
+{
+	ios::sync_with_stdio(false);
+	cin.tie(0);
+	int t;cin>>t;
+	while(t--) solve();
+	
+	return 0;
+}

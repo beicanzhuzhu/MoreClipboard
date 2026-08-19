@@ -1,0 +1,10 @@
+for(int i=1;i<=h;i++)
+	{
+		for(int j=1;j<=w;j++)
+		{
+			char c;cin>>c;
+			d[dp(j,i)] = (c == '#' ? 0 : INT_MAX);
+			if(d[(dp(j,i))] == 0) q.push({j,i,0});
+			 
+		}
+	}

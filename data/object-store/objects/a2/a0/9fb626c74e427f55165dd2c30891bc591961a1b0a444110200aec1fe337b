@@ -1,0 +1,4 @@
+➜  ~ sudo pacman -S libva-mesa-driver mesa-vdpau libva-utils
+[sudo] bcyz 的密码：
+警告：mesa-1:26.1.1-2 已经为最新 -- 重新安装
+错误：未找到目标：mesa-vdpau

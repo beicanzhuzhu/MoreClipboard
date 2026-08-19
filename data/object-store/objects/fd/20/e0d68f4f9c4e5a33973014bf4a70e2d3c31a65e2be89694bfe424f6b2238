@@ -1,0 +1,36 @@
+char *file_perm(mode_t perm, int flags)
+{
+	static char str[10]; // "rwxrwxrwx"
+	snprintf(str, 10, "%c%c%c%c%c%c%c%c%c",
+		  (perm & S_IRUSR) ? 'r' : '-', (perm & S_IWUSR) ? 'w' : '-',
+		  (perm & S_IXUSR) ? 
+				(((perm & S_ISUID) && (flags & FP_SPECIAL)) ? 's' : 'x') :
+				(((perm & S_ISUID) && (flags & FP_SPECIAL)) ? 'S' : '-'),
+		  (perm & S_IRGRP) ? 'r' : '-', (perm & S_IWGRP) ? 'w' : '-',
+		  (perm & S_IXGRP) ? 
+				(((perm & S_ISGID) && (flags & FP_SPECIAL)) ? 's' : 'x') :
+				(((perm & S_ISGID) && (flags & FP_SPECIAL)) ? 'S' : '-'),
+		  (perm & S_IROTH) ? 'r' : '-', (perm & S_IWOTH) ? 'w' : '-',
+		  (perm & S_IXOTH) ? 
+				(((perm & S_ISVTX) && (flags & FP_SPECIAL)) ? 't' : 'x') :
+				(((perm & S_ISVTX) && (flags & FP_SPECIAL)) ? 'T' : '-'));
+
+	return str;
+
+}
+
+void set_mod()
+{
+
+}
+void get_mod()
+{
+	if(fd == -1)
+	{
+		printf("invalid file");
+		return;
+	}
+	struct stat s;
+	fstat(fd, &s);
+	printf("st_mode %s\n", file_perm(s.st_mode, 0));
+}

@@ -1,0 +1,24 @@
+// Create by BCYZ.
+// 2026-05-30
+
+#include <bits/stdc++.h>
+using namespace std;
+using ll = long long;
+int main()
+{
+	ios::sync_with_stdio(false);
+	cin.tie(0);
+	
+	int n,m,x;
+	cin>>n>>m;
+	int cnt=0;
+	while(m)
+	{
+		x = n % m;
+		m = x;
+		cnt++;
+	}
+	cout<<cnt<<endl;
+	
+	return 0;
+}

@@ -1,0 +1,4 @@
+ll x1,y1,r1,x2,y2,r2;
+	cin>>x1>>y1>>r1>>x2>>y2>>r2;
+	if( pow(x2-x1, 2) + pow(y2-y1, 2) <= pow(r1+r2,2) ) cout<<"Yes"<<endl;
+	else cout<<"No"<<endl;

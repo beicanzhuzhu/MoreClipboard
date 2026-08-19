@@ -1,0 +1,17 @@
+// Create by BCYZ.
+// 2026-05-25
+
+#include <bits/stdc++.h>
+using namespace std;
+using ll = long long;
+int main()
+{
+	ios::sync_with_stdio(false);
+	cin.tie(0);
+	
+	int n;cin>>n;
+	string s = "HelloWorld";
+	s.erase(s.begin()+n-1);	
+	cout<<s;
+	return 0;
+}

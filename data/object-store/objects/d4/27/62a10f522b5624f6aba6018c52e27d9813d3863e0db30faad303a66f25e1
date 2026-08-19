@@ -1,0 +1,5 @@
+- name: direct_v6_first
+    type: direct
+    direct:
+      # mode 可选值: auto(默认), 4(仅v4), 6(仅v6), 46(先4后6), 64(先6后4)
+      mode: "64"

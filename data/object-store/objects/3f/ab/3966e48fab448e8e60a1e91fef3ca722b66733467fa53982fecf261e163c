@@ -1,0 +1,17 @@
+bool LALRBuilder::addLookaheads(std::vector<LRItem>& items, size_t production, size_t dot,
+                                const std::set<std::string>& lookaheads) const {
+    for (LRItem& item : items) {
+        if (item.production == production && item.dot == dot) {
+            size_t before = item.lookaheads.size();
+            appendSet(item.lookaheads, lookaheads);
+            return item.lookaheads.size() != before;
+        }
+    }
+
+    LRItem item;
+    item.production = production;
+    item.dot = dot;
+    item.lookaheads = lookaheads;
+    items.push_back(std::move(item));
+    return !lookaheads.empty();
+}

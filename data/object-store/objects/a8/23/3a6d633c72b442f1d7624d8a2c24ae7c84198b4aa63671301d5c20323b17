@@ -1,0 +1,31 @@
+Error in UIEnter Autocommands for "*":
+ blink.pairs  Failed to build blink.pairs native library: Failed with exit code 101:    Compiling blink_pairs_parser v0.1.0 (/home/bcyz/.local/share/nvim/site/pack/core/opt/blink.pairs)
+error[e0658]: use of unstable library feature `cold_path`
+  --> src/parser/parse.rs:46:17
+   |
+46 |                 std::hint::cold_path();
+   |                 ^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: see issue #136873 <https://github.com/rust-lang/rust/issues/136873> for more information
+
+error[e0658]: use of unstable library feature `cold_path`
+  --> src/parser/parse.rs:54:17
+   |
+54 |                 std::hint::cold_path();
+   |                 ^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: see issue #136873 <https://github.com/rust-lang/rust/issues/136873> for more information
+
+error[e0658]: use of unstable library feature `cold_path`
+  --> src/parser/parse.rs:59:13
+   |
+59 |             std::hint::cold_path();
+   |             ^^^^^^^^^^^^^^^^^^^^
+   |
+   = note: see issue #136873 <https://github.com/rust-lang/rust/issues/136873> for more information
+
+for more information about this error, try `rustc --explain e0658`.
+error: could not compile `blink_pairs_parser` (lib) due to 3 previous errors
+
+ blink.pairs  v0.6+ uses a new build/download system for the native library. please add  build = function() require('blink.pairs').build():pwait(60000) end  or  build = function() require('blink.pairs').download():pwait(60000) end  to your lazy.nvim config. for vim.pack, simply call either function before calling setup().
+28 lines changed

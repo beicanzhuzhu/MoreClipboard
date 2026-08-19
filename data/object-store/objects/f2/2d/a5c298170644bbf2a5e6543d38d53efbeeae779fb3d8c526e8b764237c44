@@ -1,0 +1,57 @@
+// Create by BCYZ.
+// 2026-05-25
+
+#include <algorithm>
+#include <bits/stdc++.h>
+using namespace std;
+using ll = long long;
+const int N = 3e5+100;
+vector<int> a[N];
+
+int main()
+{
+	ios::sync_with_stdio(false);
+	cin.tie(0);
+	
+	int n,q, m, x;
+	cin>>n>>q;
+	for(int i=1;i<=n;i++)
+	{
+		a[0].push_back(i);
+	}
+	for(int i=0;i<q;i++)
+	{
+		cin >> m >> x;
+		if( m == 1 )
+		{
+			int j = 0;
+			vector<int>::iterator it;
+			while (j<= i+1 && (it = lower_bound(a[j].begin(), a[j].end(), x)) == a[j].end())
+			{
+				j++;
+			}
+			a[j+1].push_back(*it);
+			a[j].erase(it);
+
+			if(a[0].size() == 0)
+			{
+				for(int i=0;i<=q;i++)
+				{
+					copy(a[i+1].begin(), a[i+1].end(), a[i].end()-1);
+					a[i+1].clear();
+				}
+			}
+		}else 
+		{
+			int ans = 0;
+			for(int i = x;i<=q;i++)
+			{
+				ans+=a[i].size();
+
+			}
+			cout<<ans<<endl;
+		}
+	}
+	
+	return 0;
+}

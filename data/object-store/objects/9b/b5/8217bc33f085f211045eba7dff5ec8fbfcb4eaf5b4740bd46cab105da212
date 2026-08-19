@@ -1,0 +1,37 @@
+std::map<std::vector<std::pair<size_t, size_t>>, size_t> mergedIds;
+    std::vector<size_t> canonicalToMerged(canonicalStates.size(), InvalidState);
+
+    for (size_t i = 0; i < canonicalStates.size(); ++i) {
+        auto& items = canonicalStates[i].items;
+        auto core = coreOf(items);
+        auto found = mergedIds.find(core);
+        if (found == mergedIds.end()) {
+            size_t id = table->states.size();
+            mergedIds[core] = id;
+            table->states.push_back({id, {}, {}});
+            found = mergedIds.find(core);
+        }
+
+        size_t mergedId = found->second;
+        canonicalToMerged[i] = mergedId;
+        for (auto& item : items) {
+            addLookaheads(table->states[mergedId].items, item.production, item.dot,
+                          item.lookaheads);
+        }
+    }
+
+    for (size_t i = 0; i < canonicalStates.size(); ++i) {
+        size_t from = canonicalToMerged[i];
+        for (auto& transition : canonicalStates[i].transitions) {
+            size_t to = canonicalToMerged[transition.second];
+            auto& transitions = table->states[from].transitions;
+            auto found = transitions.find(transition.first);
+            if (found != transitions.end() && found->second != to) {
+                if (error) {
+                    *error = "inconsistent transition while merging LR(1) states";
+                }
+                return false;
+            }
+            transitions[transition.first] = to;
+        }
+    }

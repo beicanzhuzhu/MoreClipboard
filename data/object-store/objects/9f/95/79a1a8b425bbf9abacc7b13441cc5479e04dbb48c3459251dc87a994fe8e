@@ -1,0 +1,20 @@
+[-] Test 1                        failed
+time: 9 ms
+  input:
+  3
+  aiiw
+  doodoo
+  aabbababcacababaaba
+  
+  expected:
+  Yes
+  iwai
+  No
+  Yes
+  ababacabababacababa
+  output:
+  Yes
+  iwia
+  No
+  Yes
+  abababababababacaca

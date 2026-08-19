@@ -1,0 +1,1 @@
+if (!info.endMarker && info.symbol == symbol) {

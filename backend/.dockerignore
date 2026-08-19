@@ -1,0 +1,9 @@
+target/
+.git/
+.env
+Dockerfile
+docker-compose.yml
+.idea
+.gitignore
+test.http
+var/

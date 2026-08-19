@@ -1,0 +1,4 @@
+while( begin < text.size() && (text[begin] == ' ' || text[begin] == '\t') ||
+								  (text[begin] == '\n' || text[begin == '\r'])) {
+		++begin;
+	}

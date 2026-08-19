@@ -1,0 +1,5 @@
+if (fd == -1) 
+	{
+		printf("未打开文件\n");
+		return ;
+	}

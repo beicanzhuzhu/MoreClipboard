@@ -1,0 +1,4 @@
+(perm & S_IRUSR) ? 'r' : '-', (perm & S_IWUSR) ? 'w' : '-',
+		  (perm & S_IXUSR) ? 
+				(((perm & S_ISUID) && (flags & FP_SPECIAL)) ? 's' : 'x') :
+				(((perm & S_ISUID) && (flags & FP_SPECIAL)) ? 'S' : '-'),

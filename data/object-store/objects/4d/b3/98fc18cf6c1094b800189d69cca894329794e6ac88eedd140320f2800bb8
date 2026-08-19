@@ -1,0 +1,1 @@
+failed to load server config        {"error": "invalid config: outbounds.socks5.addr: empty socks5 address"}

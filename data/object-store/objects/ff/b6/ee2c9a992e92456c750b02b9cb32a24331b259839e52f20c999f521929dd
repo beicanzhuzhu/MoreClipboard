@@ -1,0 +1,11 @@
+SELECT name 
+FROM Student S
+WHERE NOT EXISTS (           -- 1. 不存在这样一门课程：
+    SELECT 1 
+    FROM Course C
+    WHERE NOT EXISTS (       -- 2. 这个学生没有选修它
+        SELECT 1 
+        FROM Enrollment E
+        WHERE E.student_id = S.id AND E.course_id = C.id
+    )
+);

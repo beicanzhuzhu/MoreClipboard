@@ -1,0 +1,25 @@
+// Create by BCYZ.
+// 2026-05-30
+
+#include <bits/stdc++.h>
+#include <cmath>
+using namespace std;
+using ll = long long;
+void solve()
+{
+	ll x1,y1,r1,x2,y2,r2;
+	cin>>x1>>y1>>r1>>x2>>y2>>r2;
+	double agl = atan2(y2-y1, x2-x1);
+	double dis = (x2-x1)/cos(agl);
+	if(dis <= r1+r2 && dis >= abs(r2-r1)) cout<<"Yes\n";
+	else cout<<"No\n";
+}
+int main()
+{
+	ios::sync_with_stdio(false);
+	cin.tie(0);
+	int t;cin>>t;
+	while(t--) solve();
+	
+	return 0;
+}

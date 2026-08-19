@@ -1,0 +1,8 @@
+int main() {
+    int value = 42;
+    if (value > 10) {
+        value = value + 1;
+        int t = a;
+    }
+    return value;
+}

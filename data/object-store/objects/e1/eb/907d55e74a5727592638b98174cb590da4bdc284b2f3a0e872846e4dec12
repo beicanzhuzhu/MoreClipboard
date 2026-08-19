@@ -1,0 +1,82 @@
+// Create by BCYZ.
+// 2026-06-06
+
+#include <bits/stdc++.h>
+#include <functional>
+#include <queue>
+#include <vector>
+using namespace std;
+using ll = long long;
+const int N = 2e5+100;
+
+struct P{
+	int id;
+	int c;
+	int v;
+
+};
+
+struct cmp{
+bool operator()(const P& a, const P& b)
+{
+	return a.v<b.v;
+}};
+map<int, P> gem;
+map<int ,int> ppp;
+priority_queue<P, vector<P>, cmp> pems;
+priority_queue<P, vector<P>, cmp> pp;
+int main()
+{
+	ios::sync_with_stdio(false);
+	cin.tie(0);
+	
+	int n,k,m;
+	cin>>n>>k>>m;
+	for(int i=1;i<=n;i++)
+	{
+		int c,v;
+		cin>>c>>v;
+		if(gem.find(c) == gem.end())
+		{
+			gem[c] = {i, c,v};
+			pems.push({i,c,v});
+		}else
+		{
+			if(gem[c].v > v)
+			{
+				pems.push({i, c,v});
+			}else
+			{
+				pems.push(gem[c]);
+				gem[c] = {i,c,v};
+				pems.push({i,c,v});
+			}
+		}
+	}
+	ll ans = 0;
+
+	for(auto i : gem)
+	{
+		pp.push(get<1>(i));
+	}
+
+	for(int i=1;i<=m;i++)
+	{
+		ans += pp.top().v;
+		ppp[pp.top().id] = 1;
+	
+		pp.pop();
+		
+	}
+	for(int i=0;i<k-m;i++)
+	{
+		if(ppp[pems.top().id] == 1) {pems.pop();continue;}
+		ans += pems.top().v;
+		pems.pop();
+	}
+
+	cout<<ans<<endl;
+
+	
+	return 0;
+}

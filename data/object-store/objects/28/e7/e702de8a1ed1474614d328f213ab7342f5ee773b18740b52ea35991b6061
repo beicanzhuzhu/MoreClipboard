@@ -1,0 +1,1 @@
+or `version = vim.version.range('*')` for vim.pack

@@ -1,0 +1,4 @@
+for (const std::string& nonterminal : nonterminals_) {
+        first_[nonterminal];
+        nullable_[nonterminal] = false;
+    }

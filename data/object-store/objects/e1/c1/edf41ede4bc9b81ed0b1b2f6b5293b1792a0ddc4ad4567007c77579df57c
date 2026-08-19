@@ -1,0 +1,8 @@
+std::vector<ASTNodePtr> children;
+            children.reserve(production.rhs.size());
+            for (size_t i = 0; i < production.rhs.size(); ++i) {
+                children.push_back(nodeStack.back());
+                nodeStack.pop_back();
+                stateStack.pop_back();
+            }
+            std::reverse(children.begin(), children.end());

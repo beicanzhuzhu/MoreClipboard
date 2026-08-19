@@ -1,0 +1,41 @@
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Rust
+target/
+**/target/
+Cargo.lock.bak
+
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+**/build/
+**/linux/flutter/ephemeral/
+**/android/.gradle/
+**/android/.kotlin/
+
+# Runtime data
+var/
+*.db
+*.db-shm
+*.db-wal
+
+# IDE / editor
+.idea/
+.vscode/
+*.iml
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local agent/config noise
+.codex/
+.agents/

@@ -1,0 +1,1 @@
+Carol 的剪切板文本：Linux daemon 通过 SSE 自动刷新。

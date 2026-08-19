@@ -1,0 +1,33 @@
+// Create by BCYZ.
+// 2026-05-25
+
+#include <bits/stdc++.h>
+using namespace std;
+using ll = long long;
+const int N = 3e5+100;
+int a[N],sum[N];
+int main()
+{
+	ios::sync_with_stdio(false);
+	cin.tie(0);
+	
+	int n,q,ans=0;cin>>n>>q;
+	for(int i=0;i<q;i++)
+	{
+		int m,x;
+		cin>>m>>x;
+		if(m == 1)
+		{
+			a[x]++;
+			sum[a[x]]++;
+			if(sum[a[x]] >= n) ans++;
+		}else
+		{
+			int y = x+ans;
+			cout<<sum[y]<<endl;
+		}
+	}
+	
+
+	return 0;
+}

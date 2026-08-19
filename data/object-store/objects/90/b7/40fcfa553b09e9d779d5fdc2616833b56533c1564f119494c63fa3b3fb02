@@ -1,0 +1,20 @@
+acl:
+  inline:
+    # 1. 解锁 ChatGPT
+    - warp_proxy(domain:chatgpt.com)
+    - warp_proxy(domain:openai.com)
+    - warp_proxy(domain:oaistatic.com)
+    - warp_proxy(domain:oaiusercontent.com)
+
+    # 2. 仅当 Google 搜索频繁弹验证码，或者 Gemini 无法使用时，才取消下面这几行的注释：
+    # - warp_proxy(domain:google.com)
+    # - warp_proxy(domain:www.google.com)
+    # - warp_proxy(domain:gemini.google.com)
+    # - warp_proxy(domain:ai.google.dev)
+
+    # 3. 显式确保 YouTube 和其他 Google 视频流走 VPS 直连，保证 4K/8K 播放速度
+    - direct(geosite:youtube)
+    - direct(domain:googlevideo.com)
+
+    # 4. 其余所有流量默认走 VPS 直连
+    - direct(all)

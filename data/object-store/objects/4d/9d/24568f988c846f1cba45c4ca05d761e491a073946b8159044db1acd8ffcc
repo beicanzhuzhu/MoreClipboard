@@ -1,0 +1,3 @@
+Error in UIEnter Autocommands for "*":
+ blink.pairs  Failed to download blink.pairs native library: ...pack/core/opt/blink.lib/lua/blink/lib/native/managed.lua:84: Missing git tag, have you pinned the version? Set `version = '*'` for lazy.nvim or `version = vim.version.range('*')` for vim.pack
+ blink.pairs  v0.6+ uses a new build/download system for the native library. Please add  build = function() require('blink.pairs').build():pwait(60000) end  OR  build = function() require('blink.pairs').download():pwait(60000) end  to your lazy.nvim config. For vim.pack, simply call either function before calling setup().

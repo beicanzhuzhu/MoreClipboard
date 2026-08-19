@@ -1,0 +1,40 @@
+// Create by BCYZ.
+// 2026-05-30
+
+#include <bits/stdc++.h>
+using namespace std;
+using ll = long long;
+
+void solve()
+{
+	ll x1, y1, r1, x2, y2, r2;
+	cin >> x1 >> y1 >> r1 >> x2 >> y2 >> r2;
+	
+	// 先计算差值，使代码更清晰
+	ll dx = x2 - x1;
+	ll dy = y2 - y1;
+	
+	// 完全使用纯整数乘法，避免任何浮点数转换
+	ll res = dx * dx + dy * dy; 
+	ll sum_r = r1 + r2;
+	ll diff_r = r2 - r1;
+	
+	if( res <= sum_r * sum_r && res >= diff_r * diff_r ) {
+	    cout << "Yes\n";
+	} else {
+	    cout << "No\n";
+	}
+}
+
+int main()
+{
+	// 优化 I/O 操作
+	ios::sync_with_stdio(false);
+	cin.tie(0);
+	
+	int t;
+	cin >> t;
+	while(t--) solve();
+	
+	return 0;
+}

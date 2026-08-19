@@ -1,0 +1,20 @@
+cout << "Yes\n";
+    
+    string ans(len, ' ');
+    int idx = 0; // 从下标 0 开始填
+    
+    // 按照降序依次把字符放入目标字符串
+    for(int i = 0; i < 26; i++) {
+        while (dic[i].n > 0) {
+            ans[idx] = dic[i].c;
+            idx += 2; // 间隔一个位置填
+            
+            // 如果偶数下标填满了，回头从奇数下标（1）开始继续填
+            if (idx >= len) {
+                idx = 1;
+            }
+            dic[i].n--;
+        }
+    }
+    
+    cout << ans << "\n";

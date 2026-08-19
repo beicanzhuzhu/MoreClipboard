@@ -1,0 +1,3 @@
+std::vector<std::vector<LRItem>> canonicalSets;
+    std::map<std::vector<LRItem>, size_t> canonicalIds;
+    std::vector<LRState> canonicalStates;
