@@ -6,14 +6,14 @@ MoreClipboard is organized as a monorepo with three runnable components:
 
 - `backend/`: Rust Axum server. It owns authentication, PostgreSQL persistence, object metadata, object files, friend relationships, shares, and SSE events.
 - `daemon/`: Linux Rust daemon. It monitors the local clipboard, stores a small local SQLite cache, talks to the backend, and bridges messages to Flutter through a TCP socket.
-- `frontend/`: Flutter client. On Linux it talks to the daemon through `127.0.0.1:9001`; on Android it directly calls the HTTP backend.
+- `frontend/`: Flutter client. On Linux it talks to the Rust daemon through `127.0.0.1:9001`; on Android the same UI talks to an in-process Kotlin daemon through Flutter platform channels.
 
 ## Runtime Data Flow
 
 ### Login
 
 1. Flutter sends username, password, and backend base URL.
-2. Linux mode sends this as a socket message to daemon; Android mode sends HTTP directly.
+2. Linux mode sends this as a socket message to the Rust daemon; Android mode sends the same message to the Kotlin daemon.
 3. Backend verifies the password hash and returns access/refresh JWTs.
 4. The client stores session state and uses the access token in later requests.
 
@@ -99,8 +99,25 @@ frontend/
 
 Platform behavior:
 
-- Linux desktop: Flutter -> TCP socket -> daemon -> backend.
-- Android: Flutter -> HTTP backend directly.
+- Linux desktop: Flutter -> `SocketMessageBackend` -> TCP socket -> Rust daemon -> backend.
+- Android: Flutter -> `AndroidNativeBackend` -> Method/Event channels -> Kotlin daemon -> backend.
+
+Both adapters implement the same Flutter `MessageBackend` abstraction. Providers and pages only consume the shared `domain/action/payload/binaryData` contract and contain no platform branches.
+
+## Android Kotlin Daemon
+
+The Android daemon is hosted by a sticky foreground service and is independent from the Flutter activity lifecycle. It owns:
+
+- Android clipboard observation and reading/writing.
+- Local clipboard history and a durable pending-upload queue.
+- Authentication/session refresh and cloud HTTP requests.
+- The SSE connection, heartbeat timeout, reconnection, and reconnect reconciliation.
+- Loop suppression for clipboard values written from the cloud.
+- HyperOS island notifications with a normal Android notification fallback.
+
+Closing the Flutter UI only detaches its event listener. It does not stop clipboard monitoring or SSE. If background synchronization was previously enabled, the service is restored after boot or an application update.
+
+Android 10 and later normally restrict background clipboard reads. The rooted deployment therefore uses a narrowly scoped LSPosed module to allow reads for `com.bcyz.moreclipboard`; networking, persistence, notifications, and synchronization remain in the application process rather than `system_server`.
 
 ## Deployment Notes
 

@@ -114,6 +114,9 @@ class _FakeBackend implements MessageBackend {
   final Future<List<Message>> Function(Message message) onHandle;
 
   @override
+  Stream<Message> get messageStream => const Stream.empty();
+
+  @override
   Future<List<Message>> handle(Message message) => onHandle(message);
 
   @override

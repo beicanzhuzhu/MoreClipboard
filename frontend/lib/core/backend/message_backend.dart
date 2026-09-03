@@ -1,6 +1,8 @@
 import '../message/messgae.dart';
 
 abstract class MessageBackend {
+  Stream<Message> get messageStream;
+
   Future<List<Message>> start();
 
   Future<List<Message>> handle(Message message);
@@ -8,8 +10,4 @@ abstract class MessageBackend {
   Future<void> stop() async {}
 
   Future<void> dispose() async {}
-}
-
-abstract interface class RealtimeMessageBackend {
-  Stream<Message> get messageStream;
 }

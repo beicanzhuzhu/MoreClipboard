@@ -2,9 +2,10 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'core/backend/android_http_backend.dart';
+import 'core/backend/android_native_backend.dart';
+import 'core/backend/message_backend.dart';
+import 'core/backend/socket_message_backend.dart';
 import 'core/coordinator/coordinator.dart';
-import 'core/socket/socket_client.dart';
 import 'pages/main_page.dart';
 import 'providers/auth_provider.dart';
 import 'providers/clipboart_data.dart';
@@ -13,13 +14,10 @@ import 'providers/social_provider.dart';
 
 void main() {
   final isAndroid = Platform.isAndroid;
-  final socketClient = isAndroid
-      ? null
-      : SocketClient(host: '127.0.0.1', port: 9001);
-  final coordinator = AppCoordinator(
-    socketClient: socketClient,
-    backend: isAndroid ? AndroidHttpBackend() : null,
-  );
+  final MessageBackend backend = isAndroid
+      ? AndroidNativeBackend()
+      : SocketMessageBackend(host: '127.0.0.1', port: 9001);
+  final coordinator = AppCoordinator(backend: backend);
   final connectionProvider = ConnectionProvider(coordinator: coordinator);
 
   runApp(

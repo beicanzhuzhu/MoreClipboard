@@ -1,0 +1,68 @@
+package com.bcyz.moreclipboard
+
+import android.content.Context
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+
+class NativeBackendPlugin(
+    context: Context,
+    flutterEngine: FlutterEngine,
+) : MethodChannel.MethodCallHandler, EventChannel.StreamHandler {
+    private val daemon = AndroidDaemon.get(context)
+    private val methods = MethodChannel(
+        flutterEngine.dartExecutor.binaryMessenger,
+        "more_clipboard/native_backend",
+    )
+    private val events = EventChannel(
+        flutterEngine.dartExecutor.binaryMessenger,
+        "more_clipboard/native_events",
+    )
+    private var sink: EventChannel.EventSink? = null
+    private val listener: (NativeMessage) -> Unit = { sink?.success(it.toPlatform()) }
+
+    init {
+        methods.setMethodCallHandler(this)
+        events.setStreamHandler(this)
+    }
+
+    override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
+        when (call.method) {
+            "start" -> {
+                daemon.startService()
+                daemon.initialMessages { response ->
+                    response.fold(
+                        onSuccess = { result.success(it.map(NativeMessage::toPlatform)) },
+                        onFailure = { result.error("native_start_failed", it.message, null) },
+                    )
+                }
+            }
+            "handle" -> {
+                val message = runCatching { NativeMessage.fromPlatform(call.arguments) }
+                    .getOrElse {
+                        result.error("bad_message", it.message, null)
+                        return
+                    }
+                daemon.handle(message) { response ->
+                    response.fold(
+                        onSuccess = { result.success(it.map(NativeMessage::toPlatform)) },
+                        onFailure = { result.error("native_handle_failed", it.message, null) },
+                    )
+                }
+            }
+            "detach" -> result.success(null)
+            else -> result.notImplemented()
+        }
+    }
+
+    override fun onListen(arguments: Any?, events: EventChannel.EventSink) {
+        sink = events
+        daemon.addListener(listener)
+    }
+
+    override fun onCancel(arguments: Any?) {
+        daemon.removeListener(listener)
+        sink = null
+    }
+}
