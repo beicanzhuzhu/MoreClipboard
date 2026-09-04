@@ -48,10 +48,20 @@ class AndroidDaemon private constructor(private val context: Context) {
     }
 
     fun startService() {
-        state.backgroundEnabled = true
+        if (!state.backgroundEnabled) return
         val intent = Intent(context, MoreClipboardService::class.java)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent)
         else context.startService(intent)
+    }
+
+    fun setBackgroundEnabled(enabled: Boolean) {
+        state.backgroundEnabled = enabled
+        if (enabled) {
+            startService()
+        } else {
+            stopEngine()
+            context.stopService(Intent(context, MoreClipboardService::class.java))
+        }
     }
 
     @Synchronized

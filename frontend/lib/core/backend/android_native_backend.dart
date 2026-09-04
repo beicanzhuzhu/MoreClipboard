@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:typed_data';
 
 import 'package:flutter/services.dart';
 
@@ -68,7 +67,8 @@ class AndroidNativeBackend implements MessageBackend {
       throw FormatException('Native backend returned a non-map message');
     }
     final map = raw.cast<Object?, Object?>();
-    final payload = (map['payload'] as Map?)?.cast<String, dynamic>() ?? const {};
+    final payload =
+        (map['payload'] as Map?)?.cast<String, dynamic>() ?? const {};
     final binary = map['binary_data'];
     return Message(
       domain: map['domain'] as String? ?? '',

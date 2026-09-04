@@ -65,7 +65,7 @@ class AndroidStateStore(context: Context) {
         set(value) { prefs.edit().putLong(KEY_LAST_APPLIED_AT, value).apply() }
 
     var backgroundEnabled: Boolean
-        get() = prefs.getBoolean(KEY_BACKGROUND_ENABLED, false)
+        get() = prefs.getBoolean(KEY_BACKGROUND_ENABLED, true)
         set(value) { prefs.edit().putBoolean(KEY_BACKGROUND_ENABLED, value).apply() }
 
     companion object {

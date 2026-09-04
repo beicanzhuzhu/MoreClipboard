@@ -10,6 +10,7 @@ class NativeBackendPlugin(
     context: Context,
     flutterEngine: FlutterEngine,
 ) : MethodChannel.MethodCallHandler, EventChannel.StreamHandler {
+    private val context = context.applicationContext
     private val daemon = AndroidDaemon.get(context)
     private val methods = MethodChannel(
         flutterEngine.dartExecutor.binaryMessenger,
@@ -52,6 +53,33 @@ class NativeBackendPlugin(
                 }
             }
             "detach" -> result.success(null)
+            "getAndroidSettings" -> {
+                val config = LsposedConfig().snapshot()
+                result.success(mapOf(
+                    "module_active" to config.moduleActive,
+                    "hook_enabled" to config.hookEnabled,
+                    "shared_preferences_ready" to config.sharedPreferencesReady,
+                    "background_enabled" to AndroidStateStore(context).backgroundEnabled,
+                    "sdk_int" to android.os.Build.VERSION.SDK_INT,
+                    "framework_name" to config.frameworkName,
+                    "framework_version" to config.frameworkVersion,
+                    "system_scope_enabled" to config.systemScopeEnabled,
+                ))
+            }
+            "setLsposedClipboardEnabled" -> {
+                val enabled = call.argument<Boolean>("enabled") ?: false
+                if (LsposedConfig().setHookEnabled(enabled)) result.success(true)
+                else result.error(
+                    "lsposed_preferences_unavailable",
+                    "请先在 LSPosed 中启用模块并勾选 MoreClipboard 作用域，然后重启应用",
+                    null,
+                )
+            }
+            "setBackgroundSyncEnabled" -> {
+                val enabled = call.argument<Boolean>("enabled") ?: false
+                daemon.setBackgroundEnabled(enabled)
+                result.success(true)
+            }
             else -> result.notImplemented()
         }
     }
