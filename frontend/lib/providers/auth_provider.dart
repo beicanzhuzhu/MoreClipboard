@@ -34,15 +34,10 @@ class AuthProvider extends ChangeNotifier implements MessageHandler {
   Future<void> login({
     required String username,
     required String password,
-    required String baseUrl,
   }) async {
     await _send(
       AuthActions.login,
-      payload: {
-        'username': username,
-        'password': password,
-        'base_url': baseUrl,
-      },
+      payload: {'username': username, 'password': password},
       busy: true,
     );
   }
@@ -50,15 +45,10 @@ class AuthProvider extends ChangeNotifier implements MessageHandler {
   Future<void> register({
     required String username,
     required String password,
-    required String baseUrl,
   }) async {
     await _send(
       AuthActions.register,
-      payload: {
-        'username': username,
-        'password': password,
-        'base_url': baseUrl,
-      },
+      payload: {'username': username, 'password': password},
       busy: true,
     );
   }

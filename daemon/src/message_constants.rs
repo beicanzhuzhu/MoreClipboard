@@ -29,7 +29,9 @@ pub mod auth_actions {
 }
 
 pub mod settings_actions {
+    pub const STATUS: &str = "status";
     pub const SET_SERVER: &str = "set_server";
+    pub const SET_SYNC_SETTINGS: &str = "set_sync_settings";
     pub const SETTINGS_UPDATED: &str = "settings_updated";
 }
 

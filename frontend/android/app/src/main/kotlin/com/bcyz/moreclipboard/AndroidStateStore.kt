@@ -52,6 +52,15 @@ class AndroidStateStore(context: Context) {
             editor.apply()
         }
 
+    var ignoredCloudNotificationHash: String?
+        get() = prefs.getString(KEY_IGNORED_CLOUD_NOTIFICATION_HASH, null)
+        set(value) {
+            val editor = prefs.edit()
+            if (value == null) editor.remove(KEY_IGNORED_CLOUD_NOTIFICATION_HASH)
+            else editor.putString(KEY_IGNORED_CLOUD_NOTIFICATION_HASH, value)
+            editor.apply()
+        }
+
     var lastLocalHash: String?
         get() = prefs.getString(KEY_LAST_LOCAL_HASH, null)
         set(value) { prefs.edit().putString(KEY_LAST_LOCAL_HASH, value).apply() }
@@ -68,16 +77,37 @@ class AndroidStateStore(context: Context) {
         get() = prefs.getBoolean(KEY_BACKGROUND_ENABLED, true)
         set(value) { prefs.edit().putBoolean(KEY_BACKGROUND_ENABLED, value).apply() }
 
+    var syncCloudToLocalEnabled: Boolean
+        get() = prefs.getBoolean(KEY_SYNC_CLOUD_TO_LOCAL_ENABLED, false)
+        set(value) { prefs.edit().putBoolean(KEY_SYNC_CLOUD_TO_LOCAL_ENABLED, value).apply() }
+
+    var syncLocalToCloudEnabled: Boolean
+        get() = prefs.getBoolean(KEY_SYNC_LOCAL_TO_CLOUD_ENABLED, true)
+        set(value) { prefs.edit().putBoolean(KEY_SYNC_LOCAL_TO_CLOUD_ENABLED, value).apply() }
+
+    var notifyCloudUpdatesEnabled: Boolean
+        get() = prefs.getBoolean(KEY_NOTIFY_CLOUD_UPDATES_ENABLED, true)
+        set(value) { prefs.edit().putBoolean(KEY_NOTIFY_CLOUD_UPDATES_ENABLED, value).apply() }
+
+    var useIslandNotificationEnabled: Boolean
+        get() = prefs.getBoolean(KEY_USE_ISLAND_NOTIFICATION_ENABLED, true)
+        set(value) { prefs.edit().putBoolean(KEY_USE_ISLAND_NOTIFICATION_ENABLED, value).apply() }
+
     companion object {
         const val DEFAULT_BASE_URL = "http://127.0.0.1:3100/api/v1"
         private const val KEY_BASE_URL = "cloud_base_url"
         private const val KEY_DEVICE_ID = "device_id"
         private const val KEY_SESSION = "cloud_session"
         private const val KEY_LAST_CLOUD_HASH = "last_cloud_item_hash"
+        private const val KEY_IGNORED_CLOUD_NOTIFICATION_HASH = "ignored_cloud_notification_hash"
         private const val KEY_LAST_LOCAL_HASH = "last_local_hash"
         private const val KEY_LAST_APPLIED_HASH = "last_applied_remote_hash"
         private const val KEY_LAST_APPLIED_AT = "last_applied_remote_at"
         private const val KEY_BACKGROUND_ENABLED = "background_enabled"
+        private const val KEY_SYNC_CLOUD_TO_LOCAL_ENABLED = "sync_cloud_to_local_enabled"
+        private const val KEY_SYNC_LOCAL_TO_CLOUD_ENABLED = "sync_local_to_cloud_enabled"
+        private const val KEY_NOTIFY_CLOUD_UPDATES_ENABLED = "notify_cloud_updates_enabled"
+        private const val KEY_USE_ISLAND_NOTIFICATION_ENABLED = "use_island_notification_enabled"
         private const val KEY_ALIAS = "more_clipboard_session_key"
     }
 

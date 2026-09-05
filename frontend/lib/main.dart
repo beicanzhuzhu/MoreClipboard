@@ -10,6 +10,7 @@ import 'pages/main_page.dart';
 import 'providers/auth_provider.dart';
 import 'providers/clipboart_data.dart';
 import 'providers/connection_provider.dart';
+import 'providers/settings_provider.dart';
 import 'providers/social_provider.dart';
 
 void main() {
@@ -35,6 +36,10 @@ void main() {
         ),
         ChangeNotifierProvider<SocialProvider>(
           create: (context) => SocialProvider(coordinator: coordinator),
+        ),
+        ChangeNotifierProvider<SettingsProvider>(
+          lazy: false,
+          create: (context) => SettingsProvider(coordinator: coordinator),
         ),
       ],
       child: const MyApp(),

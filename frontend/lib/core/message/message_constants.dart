@@ -29,7 +29,9 @@ class AuthActions {
 }
 
 class SettingsActions {
+  static const status = 'status';
   static const setServer = 'set_server';
+  static const setSyncSettings = 'set_sync_settings';
   static const settingsUpdated = 'settings_updated';
 }
 

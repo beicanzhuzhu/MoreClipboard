@@ -13,24 +13,11 @@ class UserPage extends StatefulWidget {
 class _UserPageState extends State<UserPage> {
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
-  final _baseUrlController = TextEditingController(
-    text: 'http://127.0.0.1:3100/api/v1',
-  );
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final baseUrl = context.read<AuthProvider>().baseUrl;
-    if (_baseUrlController.text != baseUrl) {
-      _baseUrlController.text = baseUrl;
-    }
-  }
 
   @override
   void dispose() {
     _usernameController.dispose();
     _passwordController.dispose();
-    _baseUrlController.dispose();
     super.dispose();
   }
 
@@ -51,14 +38,6 @@ class _UserPageState extends State<UserPage> {
             message: auth.message,
           ),
           const SizedBox(height: 16),
-          TextField(
-            controller: _baseUrlController,
-            decoration: const InputDecoration(
-              border: OutlineInputBorder(),
-              labelText: '后端 API 地址',
-            ),
-          ),
-          const SizedBox(height: 12),
           TextField(
             controller: _usernameController,
             decoration: const InputDecoration(
@@ -110,7 +89,6 @@ class _UserPageState extends State<UserPage> {
     context.read<AuthProvider>().login(
       username: _usernameController.text.trim(),
       password: _passwordController.text,
-      baseUrl: _baseUrlController.text.trim(),
     );
   }
 
@@ -118,7 +96,6 @@ class _UserPageState extends State<UserPage> {
     context.read<AuthProvider>().register(
       username: _usernameController.text.trim(),
       password: _passwordController.text,
-      baseUrl: _baseUrlController.text.trim(),
     );
   }
 }

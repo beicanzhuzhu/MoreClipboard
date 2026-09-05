@@ -11,9 +11,9 @@ class MessageDispatcher(
 ) {
     fun initialMessages(): List<NativeMessage> {
         val local = runCatching { clipboard.read() }.getOrElse {
-            return listOf(errorMessage(it), authStatus())
+            return listOf(errorMessage(it), authStatus(), settingsMessage())
         }
-        return listOf(localMessage(local), authStatus())
+        return listOf(localMessage(local), authStatus(), settingsMessage())
     }
 
     fun handle(message: NativeMessage): List<NativeMessage> = try {
@@ -47,10 +47,12 @@ class MessageDispatcher(
             "settings" to "set_server" -> {
                 state.baseUrl = requiredString(message.payload, "base_url")
                 listOf(
-                    NativeMessage("settings", "settings_updated", mapOf("base_url" to state.baseUrl)),
+                    settingsMessage(),
                     authStatus(),
                 )
             }
+            "settings" to "status" -> listOf(settingsMessage())
+            "settings" to "set_sync_settings" -> listOf(updateSyncSettings(message.payload))
             "social" to "refresh" -> listOf(socialState())
             "social" to "search_users" -> listOf(searchUsers(message.payload))
             "social" to "add_friend" -> listOf(addFriend(message.payload))
@@ -73,6 +75,7 @@ class MessageDispatcher(
         }
         val changed = store.persistIfChanged(local) != null
         if (!changed || local.contentType == "empty") return emptyList()
+        if (!state.syncLocalToCloudEnabled) return listOf(localMessage(local))
         store.enqueueUpload(local)
         val messages = mutableListOf(localMessage(local))
         if (state.session != null) {
@@ -86,7 +89,7 @@ class MessageDispatcher(
     }
 
     fun flushPendingUploads(): List<NativeMessage> {
-        if (state.session == null) return emptyList()
+        if (state.session == null || !state.syncLocalToCloudEnabled) return emptyList()
         val messages = mutableListOf<NativeMessage>()
         for (local in store.pendingUploads()) {
             val uploaded = runCatching { uploadLocal(local) }.getOrElse { break }
@@ -96,25 +99,29 @@ class MessageDispatcher(
         return messages
     }
 
-    fun reconcile(): List<NativeMessage> = if (state.session == null) {
-        emptyList()
-    } else {
-        flushPendingUploads() + cloudRefreshMessages()
+    fun reconcile(): List<NativeMessage> {
+        if (state.session == null) return emptyList()
+        return flushPendingUploads() + cloudRefreshMessages().withCloudAutoApply()
     }
 
     fun handleCloudEvent(event: JSONObject): List<NativeMessage> {
         val type = event.optString("type")
-        val payload = event.optJSONObject("payload")
-        val sourceDeviceId = payload?.optString("source_device_id").orEmpty()
-        if (sourceDeviceId == state.deviceId || sourceDeviceId.endsWith(":${state.deviceId}")) {
-            return emptyList()
-        }
+        if (isLocalClipboardSource(event)) return emptyList()
         return when (type) {
-            "clipboard_updated", "clipboard_deleted" -> cloudRefreshMessages()
+            "clipboard_updated", "clipboard_deleted" -> cloudRefreshMessages().withCloudAutoApply()
             "share_received", "share_responded",
             "friend_request_received", "friendship_responded" -> listOf(socialState())
             else -> emptyList()
         }
+    }
+
+    fun remoteClipboardNotification(event: JSONObject): NativeMessage? {
+        if (event.optString("type") != "clipboard_updated" || isLocalClipboardSource(event)) {
+            return null
+        }
+        val (base, session) = freshSession()
+        val item = cloud.current(base, session.accessToken) ?: return null
+        return cloudItemMessage(base, session.accessToken, item)
     }
 
     fun sessionForSse(): Pair<String, CloudSession> = freshSession()
@@ -163,6 +170,30 @@ class MessageDispatcher(
         })
     }
 
+    private fun settingsMessage(): NativeMessage = NativeMessage(
+        "settings",
+        "settings_updated",
+        mapOf(
+            "base_url" to state.baseUrl,
+            "sync_cloud_to_local_enabled" to state.syncCloudToLocalEnabled,
+            "sync_local_to_cloud_enabled" to state.syncLocalToCloudEnabled,
+            "notify_cloud_updates_enabled" to state.notifyCloudUpdatesEnabled,
+        ),
+    )
+
+    private fun updateSyncSettings(payload: Map<String, Any?>): NativeMessage {
+        payload["sync_cloud_to_local_enabled"]?.let {
+            state.syncCloudToLocalEnabled = it == true
+        }
+        payload["sync_local_to_cloud_enabled"]?.let {
+            state.syncLocalToCloudEnabled = it == true
+        }
+        payload["notify_cloud_updates_enabled"]?.let {
+            state.notifyCloudUpdatesEnabled = it == true
+        }
+        return settingsMessage()
+    }
+
     private fun freshSession(): Pair<String, CloudSession> {
         var session = state.session ?: error("请先在用户页登录云端账号")
         val now = System.currentTimeMillis() / 1000
@@ -201,6 +232,12 @@ class MessageDispatcher(
         return cloudItemMessage(base, session.accessToken, item).also {
             state.lastCloudHash = item.stableHash
         }
+    }
+
+    private fun isLocalClipboardSource(event: JSONObject): Boolean {
+        val payload = event.optJSONObject("payload")
+        val sourceDeviceId = payload?.optString("source_device_id").orEmpty()
+        return sourceDeviceId == state.deviceId || sourceDeviceId.endsWith(":${state.deviceId}")
     }
 
     private fun uploadLocalToCloud(): NativeMessage? {
@@ -282,6 +319,15 @@ class MessageDispatcher(
         clipboard.write(local)
         store.persistIfChanged(local)
         return localMessage(local)
+    }
+
+    private fun List<NativeMessage>.withCloudAutoApply(): List<NativeMessage> {
+        if (!state.syncCloudToLocalEnabled) return this
+        val cloud = firstOrNull {
+            it.domain == "clipboard" && it.action == "cloud_updated"
+        } ?: return this
+        val hash = cloud.payload["content_hash"] as? String ?: return this
+        return this + applyCloudToLocal(hash)
     }
 
     private fun historyMessage(limit: Int): NativeMessage {
@@ -426,7 +472,12 @@ class MessageDispatcher(
     private fun failureMessage(request: NativeMessage, error: Throwable): NativeMessage {
         val text = cleanError(error)
         return when (request.domain) {
-            "auth" -> authStatus("认证失败: $text")
+            "auth" -> {
+                state.session = null
+                state.lastCloudHash = null
+                cloud.closeEventStream()
+                authStatus("认证失败: $text")
+            }
             "clipboard" -> when (request.action) {
                 "query_history" -> NativeMessage("clipboard", "history_updated", mapOf(
                     "records" to emptyList<Any>(), "error" to "历史记录加载失败: $text",

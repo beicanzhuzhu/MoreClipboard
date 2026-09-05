@@ -55,11 +55,14 @@ class NativeBackendPlugin(
             "detach" -> result.success(null)
             "getAndroidSettings" -> {
                 val config = LsposedConfig().snapshot()
+                val state = AndroidStateStore(context)
                 result.success(mapOf(
                     "module_active" to config.moduleActive,
                     "hook_enabled" to config.hookEnabled,
                     "shared_preferences_ready" to config.sharedPreferencesReady,
-                    "background_enabled" to AndroidStateStore(context).backgroundEnabled,
+                    "background_enabled" to state.backgroundEnabled,
+                    "background_listening" to daemon.isListening(),
+                    "use_island_notification_enabled" to state.useIslandNotificationEnabled,
                     "sdk_int" to android.os.Build.VERSION.SDK_INT,
                     "framework_name" to config.frameworkName,
                     "framework_version" to config.frameworkVersion,
@@ -78,6 +81,11 @@ class NativeBackendPlugin(
             "setBackgroundSyncEnabled" -> {
                 val enabled = call.argument<Boolean>("enabled") ?: false
                 daemon.setBackgroundEnabled(enabled)
+                result.success(true)
+            }
+            "setUseIslandNotificationEnabled" -> {
+                val enabled = call.argument<Boolean>("enabled") ?: false
+                AndroidStateStore(context).useIslandNotificationEnabled = enabled
                 result.success(true)
             }
             else -> result.notImplemented()

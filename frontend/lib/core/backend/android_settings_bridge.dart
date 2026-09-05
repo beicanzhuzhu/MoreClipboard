@@ -6,6 +6,8 @@ class AndroidSettingsSnapshot {
     required this.hookEnabled,
     required this.sharedPreferencesReady,
     required this.backgroundEnabled,
+    required this.backgroundListening,
+    required this.useIslandNotificationEnabled,
     required this.sdkInt,
     required this.frameworkName,
     required this.frameworkVersion,
@@ -16,6 +18,8 @@ class AndroidSettingsSnapshot {
   final bool hookEnabled;
   final bool sharedPreferencesReady;
   final bool backgroundEnabled;
+  final bool backgroundListening;
+  final bool useIslandNotificationEnabled;
   final int sdkInt;
   final String? frameworkName;
   final String? frameworkVersion;
@@ -27,6 +31,9 @@ class AndroidSettingsSnapshot {
       hookEnabled: map['hook_enabled'] == true,
       sharedPreferencesReady: map['shared_preferences_ready'] == true,
       backgroundEnabled: map['background_enabled'] == true,
+      backgroundListening: map['background_listening'] == true,
+      useIslandNotificationEnabled:
+          map['use_island_notification_enabled'] != false,
       sdkInt: map['sdk_int'] as int? ?? 0,
       frameworkName: map['framework_name'] as String?,
       frameworkVersion: map['framework_version'] as String?,
@@ -55,6 +62,12 @@ class AndroidSettingsBridge {
 
   static Future<void> setBackgroundSyncEnabled(bool enabled) async {
     await _channel.invokeMethod<bool>('setBackgroundSyncEnabled', {
+      'enabled': enabled,
+    });
+  }
+
+  static Future<void> setUseIslandNotificationEnabled(bool enabled) async {
+    await _channel.invokeMethod<bool>('setUseIslandNotificationEnabled', {
       'enabled': enabled,
     });
   }

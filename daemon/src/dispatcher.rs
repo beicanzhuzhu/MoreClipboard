@@ -2,7 +2,7 @@ use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result, anyhow};
 use serde_json::{Value, json};
-use tracing::{debug, warn};
+use tracing::{debug, info, warn};
 
 use crate::clipboard_service::{ClipboardReadResult, ClipboardService};
 use crate::clipboard_store::{ClipboardStore, StoredClipboardObject};
@@ -18,6 +18,9 @@ const SESSION_KEY: &str = "cloud_session";
 const SESSION_EXPIRES_AT_KEY: &str = "cloud_session_expires_at";
 const DEVICE_ID_KEY: &str = "device_id";
 const LAST_CLOUD_ITEM_HASH_KEY: &str = "last_cloud_item_hash";
+const SYNC_CLOUD_TO_LOCAL_KEY: &str = "sync_cloud_to_local_enabled";
+const SYNC_LOCAL_TO_CLOUD_KEY: &str = "sync_local_to_cloud_enabled";
+const NOTIFY_CLOUD_UPDATES_KEY: &str = "notify_cloud_updates_enabled";
 const TOKEN_REFRESH_SKEW_SECONDS: i64 = 60;
 
 pub struct Dispatcher {
@@ -55,6 +58,7 @@ impl Dispatcher {
             Err(error) => messages.push(Message::error(error.to_string())),
         }
         messages.push(self.auth_status_message(None));
+        messages.push(self.settings_message());
         messages
     }
 
@@ -82,7 +86,10 @@ impl Dispatcher {
         }
 
         match event.event_type.as_str() {
-            "clipboard_updated" | "clipboard_deleted" => self.cloud_refresh_messages().await,
+            "clipboard_updated" | "clipboard_deleted" => {
+                let messages = self.cloud_refresh_messages().await;
+                self.with_cloud_auto_apply(messages).await
+            }
             "share_received"
             | "share_responded"
             | "friend_request_received"
@@ -163,12 +170,24 @@ impl Dispatcher {
             (domains::AUTH, auth_actions::STATUS) => Ok(vec![self.auth_status_message(None)]),
             (domains::AUTH, auth_actions::LOGIN) => Ok(vec![match self.login(&message).await {
                 Ok(message) => message,
-                Err(error) => self.auth_status_message(Some(format!("登录失败: {error}"))),
+                Err(error) => {
+                    if let Err(clear_error) = self.clear_auth_session() {
+                        warn!("failed to clear auth session after login failure: {clear_error}");
+                    }
+                    self.auth_status_message(Some(format!("登录失败: {error}")))
+                }
             }]),
             (domains::AUTH, auth_actions::REGISTER) => {
                 Ok(vec![match self.register(&message).await {
                     Ok(message) => message,
-                    Err(error) => self.auth_status_message(Some(format!("注册失败: {error}"))),
+                    Err(error) => {
+                        if let Err(clear_error) = self.clear_auth_session() {
+                            warn!(
+                                "failed to clear auth session after register failure: {clear_error}"
+                            );
+                        }
+                        self.auth_status_message(Some(format!("注册失败: {error}")))
+                    }
                 }])
             }
             (domains::AUTH, auth_actions::LOGOUT) => Ok(vec![match self.logout().await {
@@ -187,9 +206,13 @@ impl Dispatcher {
                     .to_string();
                 self.clipboard_store.set_state(BASE_URL_KEY, &base_url)?;
                 Ok(vec![
-                    Message::settings_updated(json!({ "base_url": base_url })),
+                    self.settings_message(),
                     self.auth_status_message(None),
                 ])
+            }
+            (domains::SETTINGS, settings_actions::STATUS) => Ok(vec![self.settings_message()]),
+            (domains::SETTINGS, settings_actions::SET_SYNC_SETTINGS) => {
+                Ok(vec![self.update_sync_settings(&message.payload)?])
             }
             _ => {
                 warn!(
@@ -245,9 +268,7 @@ impl Dispatcher {
                 warn!("cloud logout request failed: {error}");
             }
         }
-        self.clipboard_store.delete_state(SESSION_KEY)?;
-        self.clipboard_store.delete_state(SESSION_EXPIRES_AT_KEY)?;
-        self.clear_last_cloud_item_hash()?;
+        self.clear_auth_session()?;
         Ok(self.auth_status_message(Some("已退出".to_string())))
     }
 
@@ -301,6 +322,69 @@ impl Dispatcher {
         messages
     }
 
+    async fn with_cloud_auto_apply(&self, messages: Vec<Message>) -> Vec<Message> {
+        if !self.sync_cloud_to_local_enabled() {
+            return messages;
+        }
+        let Some(hash) = messages.iter().find_map(|message| {
+            if message.domain == domains::CLIPBOARD
+                && message.action == clipboard_actions::CLOUD_UPDATED
+            {
+                message
+                    .payload
+                    .get("content_hash")
+                    .and_then(|value| value.as_str())
+                    .map(ToOwned::to_owned)
+            } else {
+                None
+            }
+        }) else {
+            return messages;
+        };
+
+        let mut result = messages;
+        match self.apply_cloud_to_local(&hash).await {
+            Ok(message) => result.push(message),
+            Err(error) => result.push(Message::error(format!("云端写入本地失败: {error}"))),
+        }
+        result
+    }
+
+    pub async fn handle_local_clipboard_changed(&self) -> Vec<Message> {
+        let local = match self.clipboard_service.read_local() {
+            Ok(local) => local,
+            Err(error) => return vec![Message::error(error.to_string())],
+        };
+
+        if let Ok(Some(record)) = self.clipboard_store.persist_if_changed(&local) {
+            info!(
+                "persisted clipboard record id={} hash={}",
+                record.id, record.content_hash
+            );
+        }
+        let local_message = Message::local_updated_payload_with_binary(
+            local.payload.clone(),
+            local.binary_data.clone(),
+        );
+        if !self.sync_local_to_cloud_enabled() || local_content_type(&local.payload) == "empty" {
+            return vec![local_message];
+        }
+        if self
+            .is_last_cloud_payload_hash(&local.payload)
+            .unwrap_or(false)
+        {
+            return vec![local_message];
+        }
+
+        let mut messages = vec![local_message];
+        match self.upload_local_to_cloud().await {
+            Ok(Some(message)) => messages.push(message),
+            Ok(None) => {}
+            Err(error) => messages.push(Message::cloud_updated(format!("上传失败: {error}"))),
+        }
+        messages
+    }
+
     async fn apply_cloud_to_local(&self, content_hash: &str) -> Result<Message> {
         if let Some(local) = self.clipboard_store.load_object_by_hash(content_hash)? {
             match self.write_stored_object_to_local(local) {
@@ -331,6 +415,62 @@ impl Dispatcher {
         };
         self.write_cloud_item_to_local(&base_url, &session.access_token, item)
             .await
+    }
+
+    fn settings_message(&self) -> Message {
+        Message::settings_updated(json!({
+            "base_url": self.cloud_base_url(),
+            "sync_cloud_to_local_enabled": self.sync_cloud_to_local_enabled(),
+            "sync_local_to_cloud_enabled": self.sync_local_to_cloud_enabled(),
+            "notify_cloud_updates_enabled": self.notify_cloud_updates_enabled(),
+        }))
+    }
+
+    fn update_sync_settings(&self, payload: &Value) -> Result<Message> {
+        self.set_bool_state_if_present(payload, SYNC_CLOUD_TO_LOCAL_KEY)?;
+        self.set_bool_state_if_present(payload, SYNC_LOCAL_TO_CLOUD_KEY)?;
+        self.set_bool_state_if_present(payload, NOTIFY_CLOUD_UPDATES_KEY)?;
+        Ok(self.settings_message())
+    }
+
+    fn set_bool_state_if_present(&self, payload: &Value, key: &str) -> Result<()> {
+        if let Some(value) = payload.get(key).and_then(|value| value.as_bool()) {
+            self.clipboard_store
+                .set_state(key, if value { "true" } else { "false" })?;
+        }
+        Ok(())
+    }
+
+    pub fn notify_cloud_updates_enabled(&self) -> bool {
+        self.bool_state(NOTIFY_CLOUD_UPDATES_KEY, true)
+    }
+
+    fn sync_cloud_to_local_enabled(&self) -> bool {
+        self.bool_state(SYNC_CLOUD_TO_LOCAL_KEY, false)
+    }
+
+    fn sync_local_to_cloud_enabled(&self) -> bool {
+        self.bool_state(SYNC_LOCAL_TO_CLOUD_KEY, true)
+    }
+
+    fn bool_state(&self, key: &str, default: bool) -> bool {
+        self.clipboard_store
+            .get_state(key)
+            .ok()
+            .flatten()
+            .and_then(|value| value.parse::<bool>().ok())
+            .unwrap_or(default)
+    }
+
+    fn is_last_cloud_payload_hash(&self, payload: &Value) -> Result<bool> {
+        let Some(hash) = payload.get("content_hash").and_then(|value| value.as_str()) else {
+            return Ok(false);
+        };
+        Ok(self
+            .clipboard_store
+            .get_state(LAST_CLOUD_ITEM_HASH_KEY)?
+            .as_deref()
+            == Some(hash))
     }
 
     async fn write_cloud_item_to_local(
@@ -983,6 +1123,12 @@ impl Dispatcher {
         self.clipboard_store
             .set_state(SESSION_EXPIRES_AT_KEY, &expires_at.to_string())?;
         Ok(())
+    }
+
+    fn clear_auth_session(&self) -> Result<()> {
+        self.clipboard_store.delete_state(SESSION_KEY)?;
+        self.clipboard_store.delete_state(SESSION_EXPIRES_AT_KEY)?;
+        self.clear_last_cloud_item_hash()
     }
 
     fn is_same_cloud_item_hash(&self, item: &CloudItem) -> Result<bool> {
