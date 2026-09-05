@@ -5,6 +5,7 @@ mod cloud_client;
 mod dispatcher;
 mod message;
 mod message_constants;
+mod platform;
 
 use std::sync::Arc;
 
@@ -57,7 +58,7 @@ async fn handle_session(stream: TcpStream, dispatcher: Arc<Dispatcher>) -> Resul
         tx.send(response).await?;
     }
 
-    let monitor_task = ClipboardMonitor::spawn(tx.clone());
+    let monitor_task = ClipboardMonitor::spawn(Arc::clone(&dispatcher), tx.clone());
     let cloud_task = spawn_cloud_event_loop(Arc::clone(&dispatcher), tx.clone());
     let write_task = tokio::spawn(write_loop(writer, rx));
     let read_result = read_loop(reader, dispatcher, tx.clone()).await;
