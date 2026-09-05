@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">MoreClipboard</string>
-    <string name="xposed_description">仅为 MoreClipboard 启用后台剪切板访问</string>
+    <string name="xposed_description">为MoreClipboard启动后台剪切板与小米超级岛</string>
 </resources>

@@ -3,7 +3,6 @@ package com.bcyz.moreclipboard
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import org.json.JSONObject
@@ -39,9 +38,6 @@ class AndroidDaemon private constructor(private val context: Context) {
             runCatching { dispatcher.handleLocalClipboardChanged() }
                 .onSuccess { messages ->
                     messages.forEach(::emit)
-                    if (messages.any { it.domain == "clipboard" && it.action == "cloud_updated" }) {
-                        island.showLocalSynced(messages.last().payload)
-                    }
                 }
                 .onFailure { emit(NativeMessage.connection("error", it.message ?: "剪切板同步失败")) }
         }, 400, TimeUnit.MILLISECONDS)
@@ -50,8 +46,7 @@ class AndroidDaemon private constructor(private val context: Context) {
     fun startService() {
         if (!state.backgroundEnabled) return
         val intent = Intent(context, MoreClipboardService::class.java)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) context.startForegroundService(intent)
-        else context.startService(intent)
+        context.startService(intent)
     }
 
     fun setBackgroundEnabled(enabled: Boolean) {
@@ -61,6 +56,7 @@ class AndroidDaemon private constructor(private val context: Context) {
         } else {
             stopEngine()
             context.stopService(Intent(context, MoreClipboardService::class.java))
+            island.cancel()
         }
     }
 
@@ -73,7 +69,6 @@ class AndroidDaemon private constructor(private val context: Context) {
             runCatching { dispatcher.flushPendingUploads() }
                 .onSuccess { messages ->
                     messages.forEach(::emit)
-                    messages.lastOrNull()?.let { island.showLocalSynced(it.payload) }
                 }
         }, 5, 30, TimeUnit.SECONDS)
         restartSse()
@@ -120,6 +115,13 @@ class AndroidDaemon private constructor(private val context: Context) {
 
     fun latestCloudHash(): String? = state.lastCloudHash
 
+    fun isListening(): Boolean = engineStarted
+
+    fun ignoreLatestCloudNotification() {
+        state.lastCloudHash?.let { state.ignoredCloudNotificationHash = it }
+        island.cancel()
+    }
+
     private fun restartSse() {
         val generation = sseGeneration.incrementAndGet()
         cloud.closeEventStream()
@@ -142,10 +144,20 @@ class AndroidDaemon private constructor(private val context: Context) {
                         runCatching { dispatcher.handleCloudEvent(event) }
                             .onSuccess { messages ->
                                 messages.forEach(::emit)
-                                if (event.optString("type").startsWith("clipboard_")) {
-                                    messages.firstOrNull {
+                                if (state.notifyCloudUpdatesEnabled &&
+                                    event.optString("type").startsWith("clipboard_")
+                                ) {
+                                    val remote = messages.firstOrNull {
                                         it.domain == "clipboard" && it.action == "cloud_updated"
-                                    }?.let { island.showRemoteClipboard(it.payload) }
+                                    } ?: dispatcher.remoteClipboardNotification(event)
+                                    remote
+                                        ?.takeIf(::shouldNotifyCloudClipboard)
+                                        ?.let {
+                                            island.showRemoteClipboard(
+                                                it.payload,
+                                                useIsland = state.useIslandNotificationEnabled,
+                                            )
+                                        }
                                 }
                             }
                             .onFailure {
@@ -170,6 +182,11 @@ class AndroidDaemon private constructor(private val context: Context) {
 
     private fun emit(message: NativeMessage) {
         mainHandler.post { listeners.forEach { it(message) } }
+    }
+
+    private fun shouldNotifyCloudClipboard(message: NativeMessage): Boolean {
+        val hash = message.payload["content_hash"] as? String ?: return true
+        return state.ignoredCloudNotificationHash != hash
     }
 
     companion object {
